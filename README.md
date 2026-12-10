@@ -37,9 +37,9 @@ npm run dev
 
 ## Activar el borrado de citas para el administrador
 
-En el calendario, entra como `admin`, abre una cita existente y pulsa **Borrar cita**. La confirmación muestra el paciente, la sede, la fecha y la hora. Después de autorizar el borrado con tu cuenta de Firebase, el calendario se actualiza en tiempo real.
+En el calendario, entra como `admin`, abre una cita existente y pulsa **Borrar cita**. La confirmación muestra el paciente, la sede, la fecha y la hora y pide únicamente la contraseña. El calendario usa `bi.mx@innvida.es` para verificarla en Firebase. Después del borrado, el calendario se actualiza en tiempo real.
 
-1. En Firebase Console, abre el proyecto `calendario-innvida`. En **Authentication → Sign-in method**, habilita el proveedor **Correo electrónico/contraseña**. Crea una cuenta de administrador en **Authentication → Users** y copia su UID. Usa una contraseña propia de Firebase, distinta a la del calendario.
+1. En Firebase Console, abre el proyecto `calendario-innvida`. En **Authentication → Sign-in method**, verifica que el proveedor **Correo electrónico/contraseña** esté habilitado. En **Authentication → Users**, verifica que exista la cuenta `bi.mx@innvida.es` y copia su UID. La contraseña ingresada en la confirmación debe coincidir con la de esa cuenta de Firebase.
 2. En **Firestore Database → Rules**, integra la regla siguiente dentro de `match /databases/{database}/documents`. Si ya existe un bloque para esa ruta, añade el permiso de borrado en el mismo bloque. Sustituye `UID_ADMIN_FIREBASE` por el UID copiado.
 
    ```text

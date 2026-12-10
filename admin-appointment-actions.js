@@ -1,6 +1,7 @@
 (function () {
   'use strict';
 
+  const adminEmail = 'bi.mx@innvida.es';
   const branches = {
     toluca: 'Toluca', morelia: 'Morelia', narvarte: 'Narvarte',
     tijuana: 'Tijuana', santafe: 'Santa Fe'
@@ -19,14 +20,14 @@
     }
   }
 
-  async function signIn(apiKey, email, password) {
+  async function signIn(apiKey, password) {
     const url = `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`;
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, returnSecureToken: true })
+      body: JSON.stringify({ email: adminEmail, password, returnSecureToken: true })
     });
-    if (!response.ok) throw new Error('No se pudo verificar tu cuenta de Firebase. Revisa tus datos de acceso.');
+    if (!response.ok) throw new Error('No se pudo validar la contraseña del administrador.');
     return (await response.json()).idToken;
   }
 
@@ -100,10 +101,7 @@
         <h2 id="admin-appointment-title"></h2>
         <p class="admin-appointment-summary"></p>
         <p class="admin-appointment-instruction"></p>
-        <label class="form-group">Correo de administrador de Firebase
-          <input name="email" type="email" required autocomplete="username">
-        </label>
-        <label class="form-group">Contraseña de Firebase
+        <label class="form-group">Contraseña del perfil admin
           <input name="password" type="password" required autocomplete="current-password">
         </label>
         <p class="admin-appointment-error" role="alert" hidden></p>
@@ -123,7 +121,6 @@
       : 'La cita se eliminará definitivamente del calendario.';
 
     const form = dialog.querySelector('form');
-    const email = form.elements.namedItem('email');
     const password = form.elements.namedItem('password');
     const back = form.querySelector('button[type=button]');
     const submit = form.querySelector('button[type=submit]');
@@ -150,7 +147,7 @@
         submit.textContent = 'Verificando…';
         feedback.hidden = true;
         try {
-          const token = await signIn(config.apiKey, email.value.trim(), password.value);
+          const token = await signIn(config.apiKey, password.value);
           password.value = '';
           if (!token || !isAdmin()) throw new Error('No se pudo validar la sesión de administrador.');
           submit.textContent = destination ? 'Moviendo…' : 'Borrando…';
