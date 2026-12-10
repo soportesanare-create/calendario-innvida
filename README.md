@@ -34,3 +34,22 @@ cd app
 npm install
 npm run dev
 ```
+
+## Activar el borrado de citas para el administrador
+
+En el calendario, entra como `admin`, abre una cita existente y pulsa **Borrar cita**. La confirmación muestra el paciente, la sede, la fecha y la hora. Después de autorizar el borrado con tu cuenta de Firebase, el calendario se actualiza en tiempo real.
+
+1. En Firebase Console, abre el proyecto `calendario-innvida`. En **Authentication → Sign-in method**, habilita el proveedor **Correo electrónico/contraseña**. Crea una cuenta de administrador en **Authentication → Users** y copia su UID. Usa una contraseña propia de Firebase, distinta a la del calendario.
+2. En **Firestore Database → Rules**, integra la regla siguiente dentro de `match /databases/{database}/documents`. Si ya existe un bloque para esa ruta, añade el permiso de borrado en el mismo bloque. Sustituye `UID_ADMIN_FIREBASE` por el UID copiado.
+
+   ```text
+   match /sedes/{sede}/appointments/{cita} {
+     allow delete: if request.auth != null
+                   && request.auth.uid == 'UID_ADMIN_FIREBASE';
+   }
+   ```
+
+3. Conserva las condiciones actuales de lectura, creación y actualización. Para esta ruta, limita cada `allow write` o `allow delete` que también conceda borrado, incluidos los de rutas comodín. Si un `allow write` existente da acceso general a las citas, conserva su condición para `create, update` y deja `delete` sujeto a la regla del UID. Las reglas permisivas que se solapan se combinan con OR.
+4. Publica las reglas junto con esta versión del calendario. En el simulador de reglas de Firebase, comprueba `delete` en `/sedes/toluca/appointments/cita-de-prueba` con el UID autorizado, con otro UID y sin autenticación. Solo el UID autorizado debe obtener permiso. Comprueba también que las reglas de lectura, creación y actualización funcionan como antes.
+
+El cambio de sede también pide autorización de Firebase porque retira el documento de la sede de origen. La creación en la sede de destino y la retirada en la de origen se guardan juntas.

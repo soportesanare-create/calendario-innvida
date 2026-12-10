@@ -11,6 +11,7 @@
     <script src="/calendario-innvida/appointment-drag-drop.js"></script>
     <script src="/calendario-innvida/reschedule-history-view.js"></script>
     <script src="/calendario-innvida/santa-fe-color.js"></script>
+    <script src="/calendario-innvida/admin-appointment-actions.js"></script>
 
     <script
       type="module"
@@ -33,6 +34,21 @@
       }
       .category-nomad { background-color: #8B5CF6 !important; }
       .category-pink { background-color: var(--color-pink) !important; }
+      .btn.btn-delete-appointment { background: #b42318; color: #fff; }
+      .modal-actions:has(.btn-delete-appointment) { flex-wrap: wrap; }
+      .admin-appointment-confirm {
+        box-sizing: border-box;
+        width: min(30rem, calc(100% - 2rem));
+        max-height: calc(100% - 2rem);
+        margin: auto;
+        padding: 1.25rem;
+        background: var(--cell-bg);
+        color: var(--text-main);
+      }
+      .admin-appointment-confirm::backdrop { background: rgb(0 0 0 / 60%); }
+      .admin-appointment-confirm p { margin: .75rem 0; overflow-wrap: anywhere; }
+      .admin-appointment-confirm .form-group { display: grid; gap: .35rem; }
+      .admin-appointment-confirm button:disabled { opacity: .65; cursor: wait; }
     </style>
   </head>
   <body>

@@ -57,7 +57,25 @@
     modal.querySelector('#reschedule-history-view')?.remove();
     const section = document.createElement('section');
     section.id = 'reschedule-history-view'; section.className = 'form-group';
-    section.innerHTML = `<label>Historial de reprogramación</label>${history.length ? history.map((entry) => `<div class="reschedule-history-entry"><strong>${formatDate(entry.previousDate?.stringValue)} → ${formatDate(entry.newDate?.stringValue)}</strong><span>${entry.reason?.stringValue || 'Sin motivo registrado'}</span></div>`).join('') : '<p class="reschedule-history-empty">Esta cita no tiene cambios de fecha registrados.</p>'}`;
+    const label = document.createElement('label');
+    label.textContent = 'Historial de reprogramación';
+    section.appendChild(label);
+    if (history.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'reschedule-history-empty';
+      empty.textContent = 'Esta cita no tiene cambios de fecha registrados.';
+      section.appendChild(empty);
+    }
+    for (const entry of history) {
+      const item = document.createElement('div');
+      item.className = 'reschedule-history-entry';
+      const dates = document.createElement('strong');
+      dates.textContent = `${formatDate(entry.previousDate?.stringValue)} → ${formatDate(entry.newDate?.stringValue)}`;
+      const reason = document.createElement('span');
+      reason.textContent = entry.reason?.stringValue || 'Sin motivo registrado';
+      item.append(dates, reason);
+      section.appendChild(item);
+    }
     modal.querySelector('.modal-actions')?.before(section);
   }
 
