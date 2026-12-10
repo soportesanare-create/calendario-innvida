@@ -35,21 +35,10 @@ npm install
 npm run dev
 ```
 
-## Activar el borrado de citas para el administrador
+## Borrar una cita desde el calendario
 
-En el calendario, entra como `admin`, abre una cita existente y pulsa **Borrar cita**. La confirmación muestra el paciente, la sede, la fecha y la hora y pide únicamente la contraseña. El calendario usa `bi.mx@innvida.es` para verificarla en Firebase. Después del borrado, el calendario se actualiza en tiempo real.
+Entra como `admin`, abre una cita existente y pulsa **Borrar cita**. El botón ejecuta el borrado en ese momento y el calendario se actualiza en cuanto Firestore lo guarda. Si falla, la cita queda abierta con el mensaje correspondiente.
 
-1. En Firebase Console, abre el proyecto `calendario-innvida`. En **Authentication → Sign-in method**, verifica que el proveedor **Correo electrónico/contraseña** esté habilitado. En **Authentication → Users**, verifica que exista la cuenta `bi.mx@innvida.es` y copia su UID. La contraseña ingresada en la confirmación debe coincidir con la de esa cuenta de Firebase.
-2. En **Firestore Database → Rules**, integra la regla siguiente dentro de `match /databases/{database}/documents`. Si ya existe un bloque para esa ruta, añade el permiso de borrado en el mismo bloque. Sustituye `UID_ADMIN_FIREBASE` por el UID copiado.
+El perfil del calendario controla la visibilidad del botón. Firestore aplica después las reglas publicadas de la base de datos. Si las reglas requieren una identidad de Firebase para borrar, rechazarán esta solicitud directa del calendario.
 
-   ```text
-   match /sedes/{sede}/appointments/{cita} {
-     allow delete: if request.auth != null
-                   && request.auth.uid == 'UID_ADMIN_FIREBASE';
-   }
-   ```
-
-3. Conserva las condiciones actuales de lectura, creación y actualización. Para esta ruta, limita cada `allow write` o `allow delete` que también conceda borrado, incluidos los de rutas comodín. Si un `allow write` existente da acceso general a las citas, conserva su condición para `create, update` y deja `delete` sujeto a la regla del UID. Las reglas permisivas que se solapan se combinan con OR.
-4. Publica las reglas junto con esta versión del calendario. En el simulador de reglas de Firebase, comprueba `delete` en `/sedes/toluca/appointments/cita-de-prueba` con el UID autorizado, con otro UID y sin autenticación. Solo el UID autorizado debe obtener permiso. Comprueba también que las reglas de lectura, creación y actualización funcionan como antes.
-
-El cambio de sede también pide autorización de Firebase porque retira el documento de la sede de origen. La creación en la sede de destino y la retirada en la de origen se guardan juntas.
+El cambio de sede conserva su flujo de verificación de Firebase y guarda la creación en la sede de destino y la retirada de la cita de origen en una sola operación.

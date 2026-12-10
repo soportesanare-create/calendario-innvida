@@ -76,7 +76,9 @@
       body: JSON.stringify({ writes })
     });
     if (commit.status === 401 || commit.status === 403) {
-      throw new Error('Firebase no autorizó la operación. Verifica que la cuenta tenga permiso de administrador.');
+      throw new Error(destination
+        ? 'Firebase no autorizó el cambio de sede para esta cuenta.'
+        : 'Las reglas de Firestore bloquearon el borrado.');
     }
     if (commit.status === 400 || commit.status === 409 || commit.status === 412) {
       throw new Error('No se pudo aplicar el cambio. Cierra este cuadro y revisa la cita en el calendario.');
@@ -84,10 +86,20 @@
     if (!commit.ok) throw new Error('Firestore no confirmó el cambio. Revisa la agenda antes de reintentar.');
   }
 
+  function isSavedAppointment(appointment) {
+    return Object.hasOwn(branches, appointment.branch) && typeof appointment.id === 'string' &&
+      appointment.id !== '' && !appointment.id.includes('/');
+  }
+
+  async function deleteAppointment(config, appointment) {
+    if (!isAdmin()) throw new Error('Abre el calendario con el perfil admin para borrar esta cita.');
+    if (!isSavedAppointment(appointment)) throw new Error('No se pudo identificar la cita.');
+    await commitChange(config, {}, appointment);
+  }
+
   function confirmChange(config, appointment, destination, changes) {
     if (!isAdmin() || document.getElementById('admin-appointment-confirm')) return Promise.resolve(false);
-    if (!Object.hasOwn(branches, appointment.branch) || typeof appointment.id !== 'string' ||
-        !appointment.id || appointment.id.includes('/') || (destination && !Object.hasOwn(branches, destination.branch))) {
+    if (!isSavedAppointment(appointment) || !destination || !Object.hasOwn(branches, destination.branch)) {
       window.alert('No se pudo identificar la cita.');
       return Promise.resolve(false);
     }
@@ -113,21 +125,18 @@
 
     const date = new Date(appointment.date);
     const formattedDate = Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('es-MX');
-    dialog.querySelector('h2').textContent = destination ? 'Cambiar sede de la cita' : 'Borrar cita';
+    dialog.querySelector('h2').textContent = 'Cambiar sede de la cita';
     dialog.querySelector('.admin-appointment-summary').textContent =
       [appointment.patientName, branches[appointment.branch], formattedDate, appointment.time].filter(Boolean).join(' · ');
-    dialog.querySelector('.admin-appointment-instruction').textContent = destination
-      ? `La cita se moverá a ${branches[destination.branch]}.`
-      : 'La cita se eliminará definitivamente del calendario.';
+    dialog.querySelector('.admin-appointment-instruction').textContent = `La cita se moverá a ${branches[destination.branch]}.`;
 
     const form = dialog.querySelector('form');
     const password = form.elements.namedItem('password');
     const back = form.querySelector('button[type=button]');
     const submit = form.querySelector('button[type=submit]');
     const feedback = form.querySelector('[role=alert]');
-    const action = destination ? 'Mover cita' : 'Borrar definitivamente';
+    const action = 'Mover cita';
     submit.textContent = action;
-    if (!destination) submit.classList.add('btn-delete-appointment');
 
     return new Promise((resolve) => {
       dialog.addEventListener('close', () => {
@@ -150,7 +159,7 @@
           const token = await signIn(config.apiKey, password.value);
           password.value = '';
           if (!token || !isAdmin()) throw new Error('No se pudo validar la sesión de administrador.');
-          submit.textContent = destination ? 'Moviendo…' : 'Borrando…';
+          submit.textContent = 'Moviendo…';
           await commitChange(config, { Authorization: `Bearer ${token}` }, appointment, destination, changes);
           dialog.close('done');
         } catch (error) {
@@ -168,5 +177,5 @@
     });
   }
 
-  window.adminAppointmentActions = { confirmChange };
+  window.adminAppointmentActions = { confirmChange, deleteAppointment };
 }());
